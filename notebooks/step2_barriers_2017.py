@@ -7,17 +7,17 @@ import pyreadstat
 
 print("RUNNING:", __file__, flush=True)
 
-# -------- Paths
+#Paths
 root = Path(__file__).resolve().parents[1]  # project root
 xpt_path = root / "data" / "raw" / "individual" / "LLCP2017.XPT"
 out_path = root / "data" / "raw" / "state" / "brfss_state_barriers_2017.csv"
 
-# -------- Load BRFSS 2017
+# Load BRFSS 2017
 print("Loading 2017 BRFSS XPT ... this can take a minute.")
 df, meta = pyreadstat.read_xport(str(xpt_path))
 print(f"Loaded rows: {len(df):,} | columns: {len(df.columns):,}")
 
-# -------- Helper to pick correct column names (BRFSS names vary by year)
+# Helper to pick correct column names (BRFSS names vary by year)
 def pick(colnames):
     for c in colnames:
         if c in df.columns:
@@ -27,7 +27,7 @@ def pick(colnames):
 state_col   = pick(["_STATE", "X_STATE"])
 weight_col  = pick(["_LLCPWT", "_XLLCPWT"])  # 2017 typically _LLCPWT
 
-# Barrier variables we’ll build:
+# Barrier variables I'm building:
 #  - Emotional distress: MENTHLTH (# days mental health not good in past 30)
 #  - Frequent mental distress (FMD): MENTHLTH >= 14 days (derived)
 #  - Access to care: HLTHPLN1 (has any health coverage; 1=yes,2=no)
@@ -53,7 +53,7 @@ if missing:
 
 df = df[need].copy()
 
-# -------- Recode / clean
+# clean
 # MENTHLTH: 0..30 days, 88 means 0 (none), 77/99 = don't know/refused -> NaN
 def clean_menthlth(x):
     if pd.isna(x):
@@ -88,7 +88,7 @@ def flag_cost_barrier(x):
     return 1 if x == 1 else (0 if x == 2 else pd.NA)
 df["COST_BARRIER"] = df[medcost_col].apply(flag_cost_barrier)
 
-# -------- Weighted aggregations by state
+# Weighted aggregations by state
 if weight_col is None:
     raise RuntimeError("Weight column not found; cannot compute weighted estimates.")
 
@@ -108,7 +108,7 @@ agg = pd.DataFrame({
     "menthlth_days_avg": group.apply(lambda g: wmean(g, "MENTHLTH_CLEAN", weight_col)),
 }).reset_index().rename(columns={state_col: "state_code"})
 
-# -------- Map state codes to names
+# Map state codes to names
 state_map = {
     1: ("AL","Alabama"), 2: ("AK","Alaska"), 4: ("AZ","Arizona"), 5: ("AR","Arkansas"),
     6: ("CA","California"), 8: ("CO","Colorado"), 9: ("CT","Connecticut"), 10: ("DE","Delaware"),
@@ -139,13 +139,13 @@ agg = agg[[
 print("\nPreview:")
 print(agg.head(10))
 
-# -------- Save
+#Save
 out_path.parent.mkdir(parents=True, exist_ok=True)
 print("Saving to:", out_path, flush=True)
 agg.to_csv(out_path, index=False)
 print("Saved:", out_path.exists(), "| bytes:", out_path.stat().st_size)
 
-# -------- Quick checks
+#  Quick checks
 print("\nQuick ranges:")
 for col in ["fmd_pct","no_coverage_pct","no_personal_doc_pct","cost_barrier_pct"]:
     print(col, "min/max:", agg[col].min(), "/", agg[col].max())

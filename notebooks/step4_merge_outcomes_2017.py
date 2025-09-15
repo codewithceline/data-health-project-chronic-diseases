@@ -1,7 +1,7 @@
 import pandas as pd
 from pathlib import Path
 
-# ----- Absolute paths -----
+# Absolute paths 
 processed_dir = Path(r"C:\Users\djomo\OneDrive\Documents\data-health-projects\data\processed\state")
 raw_state_dir = Path(r"C:\Users\djomo\OneDrive\Documents\data-health-projects\data\raw\state")
 
@@ -16,8 +16,8 @@ outc = pd.read_csv(outcomes_path)
 print("\nColumns in BASE:", list(base.columns))
 print("Columns in OUTC:", list(outc.columns))
 
-# ---------- Standardize keys on BOTH dataframes ----------
-# We want: state_code (int), state_abbr (str upper), state_name (str)
+# Standardize keys on BOTH dataframes
+# state_code (int), state_abbr (str upper), state_name (str)
 
 def normalize_keys(df, side_label):
     df = df.copy()
@@ -36,7 +36,7 @@ def normalize_keys(df, side_label):
             pass
 
     # 2) state_abbr / state_name
-    # If missing, try to add from a map
+    # If missing,add from a map
     state_map = {
         1: ("AL","Alabama"), 2: ("AK","Alaska"), 4: ("AZ","Arizona"), 5: ("AR","Arkansas"),
         6: ("CA","California"), 8: ("CO","Colorado"), 9: ("CT","Connecticut"), 10: ("DE","Delaware"),
@@ -75,7 +75,7 @@ def normalize_keys(df, side_label):
 base = normalize_keys(base, "BASE")
 outc = normalize_keys(outc, "OUTC")
 
-# ---------- Choose best merge key we can ----------
+# Choose best merge key
 merge_on = None
 if "state_code" in base.columns and "state_code" in outc.columns and base["state_code"].notna().any() and outc["state_code"].notna().any():
     merge_on = ["state_code"]
@@ -107,7 +107,7 @@ for c in ["dsme_pct_weighted","fmd_pct","no_activity_pct","obesity_pct","current
     if c in merged.columns:
         print(f"{c} — min: {merged[c].min()} | max: {merged[c].max()}")
 
-# Show included states (based on whatever key we used)
+# Show included states (based on key used)
 key = merge_on[0]
 if key in ["state_code","state_abbr","state_name"]:
     show_cols = []

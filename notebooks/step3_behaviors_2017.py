@@ -56,7 +56,7 @@ else:
 
 dfb = df[use_cols].copy()
 
-# ---- Flags
+# Flags
 def flag_no_activity(x):  # EXERANY2: 1=yes, 2=no
     return 1 if x == 2 else (0 if x == 1 else pd.NA)
 
@@ -76,14 +76,13 @@ else:
     # People without SMOKDAY2 likely never smoked -> treat as 0 (not current smoker) only if we can be confident.
     # Safer: restrict to respondents with SMOKDAY2 answered and compute prevalence with weights,
     # then merge with respondents without SMOKDAY2 as 0? That would bias low.
-    # Better fallback: compute weighted proportion current among those with SMOKDAY2,
-    # but note it will overstate vs population. We'll warn in print.
+    #
     print("\nWARNING: Using SMOKDAY2 fallback; estimates will be too high vs population.")
     def flag_curr_smoker_from_smokday2(x):
         return 1 if x in (1,2) else (0 if x == 3 else pd.NA)
     dfb["CURR_SMOKER"] = dfb[smokday2].apply(flag_curr_smoker_from_smokday2)
 
-# ---- Weighted means by state
+# Weighted means by state
 def wmean(sub, col, wt):
     s = sub[[col, wt]].dropna()
     if s.empty or s[wt].sum() <= 0:
@@ -98,7 +97,7 @@ beh = pd.DataFrame({
     "current_smoke_pct": g.apply(lambda x: wmean(x, "CURR_SMOKER",   weight_col) * 100),
 }).reset_index().rename(columns={state_col: "state_code"})
 
-# ---- Map codes
+# Map codes
 state_map = {
     1: ("AL","Alabama"), 2: ("AK","Alaska"), 4: ("AZ","Arizona"), 5: ("AR","Arkansas"),
     6: ("CA","California"), 8: ("CO","Colorado"), 9: ("CT","Connecticut"), 10: ("DE","Delaware"),

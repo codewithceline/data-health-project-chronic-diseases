@@ -1,7 +1,7 @@
-# -*- coding: utf-8 -*-
+
 """
 Step 5 — State-level Analysis / Regression for 2017
-Tests H1–H4 on the master dataset:
+Tests H1-H4 on the master dataset:
 - H1: Knowledge (DSME) -> Behaviors
 - H2: Barriers -> Behaviors
 - H3: Knowledge x Barriers moderation on Behaviors
@@ -17,9 +17,9 @@ import pandas as pd
 import numpy as np
 import statsmodels.api as sm
 
-# ----------------------------
+
 # Paths (ABSOLUTE)
-# ----------------------------
+
 BASE = Path(r"C:\Users\djomo\OneDrive\Documents\data-health-projects")
 INP  = BASE / r"data\processed\state\brfss_state_master_2017_clean.csv"
 OUTD = BASE / r"outputs\analysis"
@@ -28,9 +28,8 @@ OUTD.mkdir(parents=True, exist_ok=True)
 print("Loading:", INP)
 df = pd.read_csv(INP)
 
-# ----------------------------
+
 # Columns
-# ----------------------------
 # Knowledge
 KNOW = "dsme_pct_weighted"
 
@@ -56,9 +55,9 @@ OUTCOMES = [
     "hypertension_pct",
 ]
 
-# ----------------------------
+
 # Basic checks
-# ----------------------------
+
 needed = [KNOW] + BARRIERS + BEHAVIORS + OUTCOMES
 missing = [c for c in needed if c not in df.columns]
 if missing:
@@ -66,9 +65,9 @@ if missing:
 
 print(f"Rows: {len(df)}  |  Columns present for analysis: {len(needed)}")
 
-# ----------------------------
+
 # Barrier Index (z-score each, then average)
-# ----------------------------
+
 def zscore(s):
     return (s - s.mean()) / s.std(ddof=0)
 
@@ -77,16 +76,16 @@ for c in BARRIERS:
 
 df["barrier_index"] = df[[f"z_{c}" for c in BARRIERS]].mean(axis=1)
 
-# ----------------------------
+
 # Standardize predictors/targets (for comparability)
-# ----------------------------
+
 SCALE_COLS = [KNOW, "barrier_index"] + BEHAVIORS + OUTCOMES
 for c in SCALE_COLS:
     df[f"z_{c}"] = zscore(df[c])
 
-# ----------------------------
+
 # OLS helpers
-# ----------------------------
+
 def ols_small(y, X_list, data, add_const=True):
     X = data[X_list].copy()
     if add_const:
@@ -104,9 +103,9 @@ def print_section(title):
     print(title)
     print("="*len(title))
 
-# ----------------------------
+
 # H1: Knowledge -> Behaviors
-# ----------------------------
+
 print_section("H1: Knowledge (DSME) -> Behaviors")
 for beh in BEHAVIORS:
     y = f"z_{beh}"
@@ -116,9 +115,9 @@ for beh in BEHAVIORS:
     print(table.round(4))
     print("R-squared:", round(model.rsquared, 4))
 
-# ----------------------------
+
 # H2: Barriers -> Behaviors
-# ----------------------------
+
 print_section("H2: Barriers -> Behaviors")
 for beh in BEHAVIORS:
     y = f"z_{beh}"
@@ -128,10 +127,10 @@ for beh in BEHAVIORS:
     print(table.round(4))
     print("R-squared:", round(model.rsquared, 4))
 
-# ----------------------------
+
 # H3: Moderation — Knowledge × Barrier on Behaviors
-# ----------------------------
-print_section("H3: Moderation — Knowledge × Barrier on Behaviors")
+
+print_section("H3: Moderation — Knowledge x Barrier on Behaviors")
 df["z_dsme"] = df[f"z_{KNOW}"]
 df["z_bar"]  = df["z_barrier_index"]
 df["z_interaction"] = df["z_dsme"] * df["z_bar"]
@@ -151,9 +150,9 @@ for beh in BEHAVIORS:
     print(f"Marginal effect of DSME at Low barriers (-1 SD):  {round(me_low_bar, 4)}")
     print(f"Marginal effect of DSME at High barriers (+1 SD): {round(me_high_bar, 4)}")
 
-# ----------------------------
+
 # H4: Outcomes ~ Behaviors + Barriers
-# ----------------------------
+
 print_section("H4: Outcomes ~ Behaviors + Barriers")
 X_H4 = ["z_no_activity_pct", "z_obesity_pct", "z_current_smoke_pct", "z_barrier_index"]
 
@@ -164,9 +163,9 @@ for outc in OUTCOMES:
     print(table.round(4))
     print("R-squared:", round(model.rsquared, 4))
 
-# ----------------------------
+
 # Save compact copy of analysis input (FIXED: no state_abbr)
-# ----------------------------
+
 cols_to_save = [
     "state_code", "state_name",
     "dsme_pct_weighted", "fmd_pct", "no_coverage_pct", "no_personal_doc_pct",

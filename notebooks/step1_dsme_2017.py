@@ -4,7 +4,7 @@ from pathlib import Path
 
 print("RUNNING:", __file__, flush=True)
 
-# ---- Paths
+
 root = Path(__file__).resolve().parents[1]  # project root
 xpt_path = root / "data" / "raw" / "individual" / "LLCP2017.XPT"
 out_path = root / "data" / "raw" / "state" / "brfss_state_dsme_2017.csv"
@@ -13,14 +13,14 @@ print("Loading 2017 BRFSS XPT ... this can take a minute.")
 df, meta = pyreadstat.read_xport(str(xpt_path))
 print(f"Loaded rows: {len(df):,} | columns: {len(df.columns):,}")
 
-# ---- Helper: find the first matching column from a list of candidates
+
 def pick(colnames):
     for c in colnames:
         if c in df.columns:
             return c
     return None
 
-# Try alternate names used by BRFSS across years
+# Trying alternate names used by BRFSS across years
 state_col   = pick(["X_STATE", "_STATE"])
 weight_col  = pick(["_XLLCPWT", "_LLCPWT"])   # 2017 typically _LLCPWT
 diab_col    = pick(["DIABETE4", "DIABETE3", "DIABETE2"])  # varies across years
@@ -43,13 +43,12 @@ df = df[keep].copy()
 # Keep valid DSME responses (per codebook: 1=Yes, 2=No; 7/9 = DK/Refused)
 df = df[df[dsme_col].isin([1, 2])]
 
-# Optional: restrict denominator to people with diabetes if the diagnosis col is present.
-# (BRFSS usually asks DSME only among diabetics; this makes it explicit)
+
 if diab_col is not None:
     # Common codes: 1=Yes, 2=Yes, pregnancy-related, 3=No, 4=No, pre-diabetes
     df = df[df[diab_col].isin([1, 2])]
 
-# ---- Unweighted % DSME by state
+# Unweighted % DSME by state
 if state_col is None:
     raise RuntimeError("No state column found (X_STATE or _STATE).")
 
@@ -60,7 +59,7 @@ unwt = (
       .rename(columns={dsme_col: "dsme_pct_unweighted"})
 )
 
-# ---- Weighted % DSME by state
+# Weighted % DSME by state
 if weight_col is not None:
     def weighted_pct(sub):
         yes_wt = sub.loc[sub[dsme_col] == 1, weight_col].sum()
@@ -77,7 +76,7 @@ else:
     wt = unwt.copy()
     wt = wt.rename(columns={"dsme_pct_unweighted": "dsme_pct_weighted"})
 
-# ---- Map BRFSS state codes to names/abbreviations
+# Map BRFSS state codes to names/abbreviations
 state_map = {
     1: ("AL","Alabama"), 2: ("AK","Alaska"), 4: ("AZ","Arizona"), 5: ("AR","Arkansas"),
     6: ("CA","California"), 8: ("CO","Colorado"), 9: ("CT","Connecticut"), 10: ("DE","Delaware"),
@@ -97,7 +96,7 @@ state_map = {
 }
 
 out = pd.merge(unwt, wt, on=state_col, how="outer")
-# state_col may be numeric -> cast to int for mapping when not missing
+
 def to_int_or_none(x):
     try:
         return int(x)
@@ -118,7 +117,7 @@ print("Saving to:", out_path, flush=True)
 out.to_csv(out_path, index=False)
 print("Saved:", out_path.exists(), "| bytes:", out_path.stat().st_size)
 
-# --- existing code up top ---
+# existing code up top
 import pandas as pd
 from pathlib import Path
 import pyreadstat
@@ -129,7 +128,7 @@ raw_path = Path("data/raw/individual/LLCP2017.XPT")
 print("Loading 2017 BRFSS XPT ...")
 df, meta = pyreadstat.read_xport(raw_path)
 
-# --- Quick Data Check ---
+# Quick Data Check 
 print("\nData Check:")
 print(out.describe())   # summary stats for percentages
 print("\nAny missing values?")
